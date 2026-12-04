@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="SOTM 2026 role and speech dashboard" />
     <title>SOTM Role Dashboard</title>
-    <link rel="stylesheet" href="./styles.css?v=20261204-mobile-topbar" />
+    <link rel="stylesheet" href="./styles.css?v=20261204-mobile-icon-row" />
   </head>
   <body>
     <div class="page-shell">
@@ -13,14 +13,14 @@
         <div class="brand-group"><a class="brand" id="guestGuideButton" href="#guest-guide" aria-label="Open the guide for first guests" aria-haspopup="dialog">
           <img class="brand-logo" src="./toastmasters-logo.jpg" alt="Toastmasters International 로고" />
           <span><strong>Samsung One</strong><small>TOASTMASTERS</small></span>
-        </a><button id="attendeesButton" class="attendees-button" type="button" title="참석자 명단" aria-label="참석자 명단 열기" aria-haspopup="dialog" disabled><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6M18 13a5 5 0 0 1 3 5v3"/></svg><span id="attendeesCount">0</span></button></div>
+        </a><button id="attendeesButton" class="attendees-button" type="button" title="참석자 명단" aria-label="참석자 명단 열기" aria-haspopup="dialog" disabled><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 4a3 3 0 0 1 0 6m2 4a4 4 0 0 1 3 4v2"/></svg><span id="attendeesCount">0</span></button></div>
         <div class="topbar-actions">
-          <button id="memberDirectoryButton" class="secondary-button member-directory-button" type="button" aria-haspopup="dialog">멤버 관리</button>
+          <button id="memberDirectoryButton" class="secondary-button member-directory-button" type="button" aria-haspopup="dialog" aria-label="멤버 관리" title="멤버 관리"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M19 8v6M16 11h6"/></svg></button>
           <span id="draftSyncBadge" class="draft-sync-badge synced">Google Sheets</span>
           <button id="applySheetsButton" class="apply-sheets-button" type="button" disabled>Apply to Google Sheets</button>
-          <button id="adminSettingsButton" class="admin-settings-button" type="button" aria-label="Open administrator settings"><span aria-hidden="true">⚙</span> Admin</button>
+          <button id="adminSettingsButton" class="admin-settings-button" type="button" aria-label="Open administrator settings"><span class="topbar-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/><circle cx="12" cy="12" r="7"/></svg></span> Admin</button>
           <button id="refreshButton" class="refresh-button" type="button" aria-label="Google Sheet 새로고침">
-            <span aria-hidden="true">↻</span> Refresh
+            <span class="topbar-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.2 6.6M20 5v6h-6"/></svg></span> Refresh
           </button>
         </div>
       </header>
