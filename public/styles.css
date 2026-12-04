@@ -830,8 +830,57 @@ footer p { text-align: right; }
 .member-picker-options [role=option], .member-option-empty { display: block; padding: 9px 12px; }
 .member-picker-options [role=option] { min-height: 40px; cursor: pointer; }
 .member-picker-options [role=option]:hover, .member-picker-options [aria-selected=true] { background: var(--blue); color: white; }
-@media (max-width: 600px) {
-  .topbar-actions { flex-wrap: wrap; }
-  .member-directory-button { padding: 4px 8px; font-size: 12px; }
+
+/* Keep the mobile controls inside the fixed header, rather than wrapping a fixed-height row. */
+.topbar .member-directory-button {
+  color: var(--white);
+  background: transparent;
+  border-color: rgba(255,255,255,.32);
+}
+.topbar .member-directory-button:hover { background: rgba(255,255,255,.1); }
+.topbar :is(button,a):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+@media (max-width: 620px) {
+  .page-shell {
+    --mobile-topbar-height: calc(114px + env(safe-area-inset-top, 0px));
+    padding-top: var(--mobile-topbar-height);
+  }
+  .topbar {
+    box-sizing: border-box;
+    height: var(--mobile-topbar-height);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 44px 44px;
+    gap: 8px;
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px;
+  }
+  .dashboard-tabs { top: var(--mobile-topbar-height); }
+  .topbar .brand-group { justify-content: space-between; }
+  .topbar .attendees-button { min-width: 56px; min-height: 44px; justify-content: center; }
+  .topbar .topbar-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) repeat(3, 44px);
+    align-items: center;
+    gap: 8px;
+  }
+  .topbar .member-directory-button {
+    min-height: 44px;
+    padding: 0 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 800;
+  }
+  .topbar .topbar-actions :is(.apply-sheets-button, .admin-settings-button, .refresh-button) {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    min-width: 44px;
+    max-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    border-radius: 50%;
+    line-height: 1;
+  }
   .meeting-edit-field input[role=combobox] { font-size: 16px; }
 }
