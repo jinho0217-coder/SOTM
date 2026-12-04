@@ -7,9 +7,11 @@ const read = file => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
 function client() {
   const context = vm.createContext({ window: {}, console, Date, Intl });
   vm.runInContext(read("public/meeting-people.js"), context);
+  vm.runInContext(read("public/member-directory.js"), context);
   vm.runInContext(read("public/role-suggestions.js"), context);
   const app = read("public/app.js");
   vm.runInContext(app.slice(0, app.indexOf('document.getElementById("memberFilter").addEventListener')), context);
+  vm.runInContext('state.directory = ["Alice", "Bob", "Carol", "Dave", "Dana", "Erin", "Jin", "Joy", "Texas", "Pat", "Kelly", "Taylor", "Sam", "Member"].map(name => ({ name, active: true }));', context);
   return context;
 }
 test("tentative names preserve identity and never count as confirmed", () => {

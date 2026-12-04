@@ -816,3 +816,22 @@ footer p { text-align: right; }
 
 .role-guest-icon { display: inline-block; width: 14px; height: 14px; margin-left: 6px; vertical-align: -1px; color: var(--blue); flex-shrink: 0; }
 .week-speech .role-guest-icon { color: #edc15e; }
+
+/* Member directory and role picker */
+.member-directory-button { white-space: nowrap; }
+.member-directory-body { display: grid; gap: 8px; padding: 18px 24px; }
+.member-directory-body input { width: 100%; padding: 10px; font-size: 16px; border: 1px solid var(--line); }
+.member-directory-body ul { padding: 0; max-height: 45dvh; overflow: auto; list-style: none; margin: 0; }
+.member-directory-body li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--line); }
+.member-directory-body li span { color: var(--ink); opacity: .65; }
+.member-directory-body + .meeting-edit-actions a { text-decoration: none; }
+.meeting-edit-field > .member-picker-options { display: block; max-height: 12rem; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
+.meeting-edit-field > .member-picker-options[hidden] { display: none; }
+.member-picker-options [role=option], .member-option-empty { display: block; padding: 9px 12px; }
+.member-picker-options [role=option] { min-height: 40px; cursor: pointer; }
+.member-picker-options [role=option]:hover, .member-picker-options [aria-selected=true] { background: var(--blue); color: white; }
+@media (max-width: 600px) {
+  .topbar-actions { flex-wrap: wrap; }
+  .member-directory-button { padding: 4px 8px; font-size: 12px; }
+  .meeting-edit-field input[role=combobox] { font-size: 16px; }
+}

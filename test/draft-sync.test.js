@@ -30,7 +30,7 @@ function client(storage = new Map()) {
     },
     document: {
       getElementById: element,
-      querySelectorAll: () => [{ value: context.input, dataset: { editField: "Theme", initialValue: context.initial || "Original" } }],
+      querySelectorAll: () => [{ matches: () => false, value: context.input, dataset: { editField: "Theme", initialValue: context.initial || "Original" } }],
     },
     canEditActiveMeeting: () => true,
     isAssignmentField: () => false,
@@ -41,6 +41,7 @@ function client(storage = new Map()) {
     loadDashboard: async () => true,
   });
   vm.runInContext(sync, context);
+  vm.runInContext(app.slice(app.indexOf("function hasInvalidMemberChoice("), app.indexOf("function closeMemberOptions(")), context);
   vm.runInContext(app.slice(app.indexOf("function applyConfirmedDraft("), app.indexOf("async function loadDashboard(")), context);
   vm.runInContext(app.slice(app.indexOf("async function saveMeetingEditor("), app.indexOf("function openAdminApplyDialog(")), context);
   vm.runInContext(`

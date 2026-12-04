@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="SOTM 2026 role and speech dashboard" />
     <title>SOTM Role Dashboard</title>
-    <link rel="stylesheet" href="./styles.css?v=20261114-sotm-cleanup" />
+    <link rel="stylesheet" href="./styles.css?v=20261204-member-directory" />
   </head>
   <body>
     <div class="page-shell">
@@ -15,6 +15,7 @@
           <span><strong>Samsung One</strong><small>TOASTMASTERS</small></span>
         </a><button id="attendeesButton" class="attendees-button" type="button" title="참석자 명단" aria-label="참석자 명단 열기" aria-haspopup="dialog" disabled><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6M18 13a5 5 0 0 1 3 5v3"/></svg><span id="attendeesCount">0</span></button></div>
         <div class="topbar-actions">
+          <button id="memberDirectoryButton" class="secondary-button member-directory-button" type="button" aria-haspopup="dialog">멤버 관리</button>
           <span id="draftSyncBadge" class="draft-sync-badge synced">Google Sheets</span>
           <button id="applySheetsButton" class="apply-sheets-button" type="button" disabled>Apply to Google Sheets</button>
           <button id="adminSettingsButton" class="admin-settings-button" type="button" aria-label="Open administrator settings"><span aria-hidden="true">⚙</span> Admin</button>
@@ -188,6 +189,22 @@
       </div>
       <div id="searchResultsDialogBody" class="search-results-dialog-body"></div>
     </dialog>
+    <dialog id="memberDirectoryDialog" class="meeting-edit-dialog" aria-labelledby="memberDirectoryTitle">
+      <div class="missing-dialog-heading">
+        <div><p>SOTM</p><h2 id="memberDirectoryTitle">멤버 관리</h2></div>
+        <button type="button" id="closeMemberDirectory" class="dialog-close" aria-label="멤버 관리 닫기">&times;</button>
+      </div>
+      <div class="member-directory-body">
+        <label for="memberDirectorySearch">멤버 검색</label>
+        <input id="memberDirectorySearch" type="search" autocomplete="off" placeholder="이름 검색">
+        <p id="memberDirectoryStatus" role="status"></p>
+        <ul id="memberDirectoryList"></ul>
+      </div>
+      <div class="meeting-edit-actions">
+        <button type="button" id="reloadMemberDirectory" class="secondary-button">새로고침</button>
+        <a class="primary-button" id="editMemberDirectoryLink" target="_blank" rel="noopener noreferrer">시트에서 편집</a>
+      </div>
+    </dialog>
     <dialog id="meetingEditDialog" class="meeting-edit-dialog" aria-labelledby="meetingEditTitle">
       <form id="meetingEditForm" method="dialog">
         <div class="missing-dialog-heading">
@@ -343,7 +360,8 @@
     <script src="./draft-sync.js?v=20261027-11" defer></script>
     <script src="./dialog-motion.js?v=20261027-11" defer></script>
     <script src="./meeting-people.js?v=20261114-schedule" defer></script>
-    <script src="./role-suggestions.js?v=20261114-speeches" defer></script>
-    <script src="./app.js?v=20261114-noon-agenda" defer></script>
+    <script src="./member-directory.js?v=20261204" defer></script>
+    <script src="./role-suggestions.js?v=20261204-member-directory" defer></script>
+    <script src="./app.js?v=20261204-member-directory" defer></script>
   </body>
 </html>

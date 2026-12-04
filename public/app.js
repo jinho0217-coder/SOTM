@@ -644,7 +644,48 @@ function editFieldHtml(meeting, label) {
   const assignment = isAssignmentField(label);
   const inputValue = assignment ? assignmentPersonName(value) : value;
   const id = `edit-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
-  return `<div class="meeting-edit-field"><label for="${id}">${escapeHtml(label)}</label><div><input id="${id}" name="${escapeHtml(label)}" data-edit-field="${escapeHtml(label)}" data-initial-value="${escapeHtml(value)}" value="${escapeHtml(inputValue)}" maxlength="${assignment ? 498 : 500}" autocomplete="off">${assignment ? `<button type="button" class="tentative-toggle" data-tentative-field="${escapeHtml(label)}" aria-pressed="${isTentative(value)}" title="예정 배정" aria-label="${escapeHtml(label)} 예정 배정">◷</button>` : ""}<button type="button" class="clear-field-button" data-clear-field="${escapeHtml(label)}" aria-label="Clear ${escapeHtml(label)}">Clear</button></div></div>`;
+  const picker = assignment ? `data-selected-member="${escapeHtml(inputValue)}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}-options" placeholder="멤버 검색 후 선택"` : "";
+  return `<div class="meeting-edit-field"><label for="${id}">${escapeHtml(label)}</label><div><input id="${id}" name="${escapeHtml(label)}" data-edit-field="${escapeHtml(label)}" data-initial-value="${escapeHtml(value)}" value="${escapeHtml(inputValue)}" maxlength="${assignment ? 80 : 500}" autocomplete="off" ${picker}>${assignment ? `<button type="button" class="tentative-toggle" data-tentative-field="${escapeHtml(label)}" aria-pressed="${isTentative(value)}" title="예정 배정" aria-label="${escapeHtml(label)} 예정 배정">◷</button>` : ""}<button type="button" class="clear-field-button" data-clear-field="${escapeHtml(label)}" aria-label="Clear ${escapeHtml(label)}">Clear</button></div>${assignment ? `<div id="${id}-options" class="member-picker-options" role="listbox" aria-label="${escapeHtml(label)} 멤버" hidden></div>` : ""}</div>`;
+}
+
+function hasInvalidMemberChoice(inputs) {
+  return inputs.some(input => input.matches("[data-selected-member]") &&
+    !validMemberChoice(input.value, input.dataset.selectedMember));
+}
+
+function closeMemberOptions(input) {
+  document.getElementById(input.getAttribute("aria-controls")).hidden = true;
+  input.setAttribute("aria-expanded", "false");
+  input.removeAttribute("aria-activedescendant");
+}
+
+function renderMemberOptions(input) {
+  const list = document.getElementById(input.getAttribute("aria-controls"));
+  const matches = matchingMembers(state.directory, input.value);
+  list.innerHTML = matches.length ? matches.map(({ name }, index) =>
+    `<div id="${list.id}-${index}" role="option" aria-selected="false" data-member-choice="${escapeHtml(name)}">${escapeHtml(name)}</div>`
+  ).join("") : `<span class="member-option-empty">${state.directory ? "일치하는 활동 멤버가 없습니다." : "멤버 명단을 불러오지 못했습니다."}</span>`;
+  input.removeAttribute("aria-activedescendant");
+  input.setAttribute("aria-expanded", "true");
+  list.hidden = false;
+}
+
+function chooseMember(input, option) {
+  const name = option.dataset.memberChoice;
+  if (input.dataset.selectedMember !== name) resetTentativeAssignment(input);
+  input.value = name;
+  input.dataset.selectedMember = name;
+  closeMemberOptions(input);
+  updateMeetingEditorState();
+}
+
+function renderMemberDirectory() {
+  const query = memberKey(document.getElementById("memberDirectorySearch").value);
+  const members = (state.directory || []).filter(member => memberKey(member.name).includes(query));
+  setText("memberDirectoryStatus", state.directory ? `활동 멤버 ${state.directory.filter(member => member.active).length}명` : "멤버 명단을 불러오지 못했습니다.");
+  document.getElementById("memberDirectoryList").innerHTML = members.map(({ name, active }) =>
+    `<li><strong>${escapeHtml(name)}</strong><span>${active ? "활동" : "비활동"}</span></li>`
+  ).join("");
 }
 
 let dashboardLoadVersion = 0;
@@ -699,7 +740,16 @@ function openMeetingEditor(section, field = "", speechSlot = null, originItem = 
 function updateMeetingEditorState() {
   const inputs = [...document.querySelectorAll("#meetingEditFields [data-edit-field]:not(:disabled)")];
   const changed = inputs.some(input => (isAssignmentField(input.dataset.editField) ? assignmentInputValue(input) : input.value.trim()) !== input.dataset.initialValue);
-  document.getElementById("saveMeetingEdit").disabled = !WRITE_ENDPOINT || !changed;
+  const invalid = hasInvalidMemberChoice(inputs);
+  const status = document.getElementById("meetingEditStatus");
+  if (invalid) {
+    status.dataset.memberChoice = "needed";
+    status.textContent = "검색 결과에서 멤버를 선택하세요. 배정을 삭제하려면 Clear를 누르세요.";
+  } else if (status.dataset.memberChoice) {
+    delete status.dataset.memberChoice;
+    status.textContent = "Changes appear immediately and sync to the shared draft in the background.";
+  }
+  document.getElementById("saveMeetingEdit").disabled = !WRITE_ENDPOINT || !changed || invalid;
 }
 
 async function saveMeetingEditor(event) {
@@ -711,7 +761,9 @@ async function saveMeetingEditor(event) {
     status.textContent = "The shared draft service is not connected.";
     return;
   }
-  const updates = Object.fromEntries([...document.querySelectorAll("#meetingEditFields [data-edit-field]")]
+  const editInputs = [...document.querySelectorAll("#meetingEditFields [data-edit-field]")];
+  if (hasInvalidMemberChoice(editInputs)) return;
+  const updates = Object.fromEntries(editInputs
     .map(input => [input.dataset.editField, isAssignmentField(input.dataset.editField) ? assignmentInputValue(input) : input.value.trim(), input.dataset.initialValue])
     .filter(([, value, initial]) => value !== initial)
     .map(([label, value]) => [label, value]));
@@ -1300,7 +1352,9 @@ function renderSheetPayload(payload) {
   applySharedDraftsToRows(rolesRows, state.sharedDrafts);
   applyLocalSavesToRows(rolesRows);
   confirmDueAssignmentRows(rolesRows);
+  state.directory = readMemberDirectory(rolesRows);
   state.model = buildModel(rolesRows, parseCsv(payload.agendaCsv));
+  if (document.getElementById("memberDirectoryDialog").open) renderMemberDirectory();
   render(state.model, payload);
   renderDraftSyncState();
 }
@@ -1614,9 +1668,76 @@ document.getElementById("cancelMeetingEdit").addEventListener("click", closeMeet
 document.getElementById("retryLocalSaves").addEventListener("click", retryLocalSaves);
 document.getElementById("discardLocalSaves").addEventListener("click", discardLocalSaves);
 document.getElementById("meetingEditForm").addEventListener("submit", saveMeetingEditor);
-document.getElementById("meetingEditFields").addEventListener("input", event => {
-  resetTentativeAssignment(event.target);
+const meetingEditFields = document.getElementById("meetingEditFields");
+meetingEditFields.addEventListener("input", ({ target }) => {
+  if (target.matches("[data-selected-member]")) {
+    target.dataset.selectedMember = "\u0000";
+    resetTentativeAssignment(target);
+    renderMemberOptions(target);
+  }
   updateMeetingEditorState();
+});
+meetingEditFields.addEventListener("focusin", ({ target }) => {
+  if (target.matches("[data-selected-member]")) {
+    target.select();
+    renderMemberOptions(target);
+  }
+});
+meetingEditFields.addEventListener("focusout", ({ target }) => {
+  if (target.matches("[data-selected-member]")) closeMemberOptions(target);
+});
+meetingEditFields.addEventListener("pointerdown", event => {
+  if (event.target.closest("[data-member-choice]")) event.preventDefault();
+});
+meetingEditFields.addEventListener("click", event => {
+  const option = event.target.closest("[data-member-choice]");
+  if (option) chooseMember(option.closest(".meeting-edit-field").querySelector("[data-selected-member]"), option);
+  else if (event.target.matches("[data-selected-member]") && event.target.getAttribute("aria-expanded") === "false") renderMemberOptions(event.target);
+});
+meetingEditFields.addEventListener("keydown", event => {
+  const input = event.target;
+  if (event.isComposing || !input.matches("[data-selected-member]")) return;
+  const expanded = input.getAttribute("aria-expanded") === "true";
+  const list = document.getElementById(input.getAttribute("aria-controls"));
+  if (event.key === "Escape" && expanded) {
+    event.preventDefault();
+    event.stopPropagation();
+    closeMemberOptions(input);
+  } else if (["ArrowDown", "ArrowUp"].includes(event.key)) {
+    event.preventDefault();
+    if (!expanded) renderMemberOptions(input);
+    const options = [...list.querySelectorAll("[role=option]")];
+    if (!options.length) return;
+    const index = options.findIndex(option => option.getAttribute("aria-selected") === "true");
+    const next = index === -1 ? (event.key === "ArrowDown" ? 0 : options.length - 1)
+      : Math.min(options.length - 1, Math.max(0, index + (event.key === "ArrowDown" ? 1 : -1)));
+    options.forEach((option, i) => option.setAttribute("aria-selected", String(i === next)));
+    input.setAttribute("aria-activedescendant", options[next].id);
+    options[next].scrollIntoView({ block: "nearest" });
+  } else if (event.key === "Enter" && expanded) {
+    event.preventDefault();
+    const selected = list.querySelector('[aria-selected="true"]');
+    const options = list.querySelectorAll("[role=option]");
+    if (selected || options.length === 1) chooseMember(input, selected || options[0]);
+  }
+});
+const memberDirectoryDialog = document.getElementById("memberDirectoryDialog");
+document.getElementById("editMemberDirectoryLink").href = `${SHEET_SOURCE}&range=A50:C250`;
+document.getElementById("memberDirectoryButton").addEventListener("click", () => {
+  document.getElementById("memberDirectorySearch").value = "";
+  renderMemberDirectory();
+  memberDirectoryDialog.showModal();
+});
+document.getElementById("closeMemberDirectory").addEventListener("click", () => memberDirectoryDialog.close());
+document.getElementById("memberDirectorySearch").addEventListener("input", renderMemberDirectory);
+document.getElementById("reloadMemberDirectory").addEventListener("click", async event => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    if (!(await loadDashboard(true))) setText("memberDirectoryStatus", "명단을 새로고침하지 못했습니다.");
+  } finally {
+    button.disabled = false;
+  }
 });
 document.getElementById("meetingEditFields").addEventListener("click", event => {
   const toggle = event.target.closest("[data-tentative-field]");
@@ -1628,7 +1749,7 @@ document.getElementById("meetingEditFields").addEventListener("click", event => 
   const clearButton = event.target.closest("[data-clear-field]");
   if (!clearButton) return;
   const input = document.querySelector(`#meetingEditFields [data-edit-field="${CSS.escape(clearButton.dataset.clearField)}"]`);
-  if (input) { input.value = ""; resetTentativeAssignment(input); input.focus(); updateMeetingEditorState(); }
+  if (input) { input.value = ""; if (input.matches("[data-selected-member]")) input.dataset.selectedMember = ""; resetTentativeAssignment(input); input.focus(); if (input.matches("[data-selected-member]")) renderMemberOptions(input); updateMeetingEditorState(); }
 });
 document.querySelectorAll("[data-dashboard-tab]").forEach(button => {
   button.addEventListener("click", () => {

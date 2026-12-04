@@ -5,7 +5,10 @@ function suggestMeetingRoles(model, meeting) {
     .sort((a, b) => b.date - a.date).find(column => meetingAttendees(model, column).length);
   if (!previous) return { previous: null, items: [] };
   const occupied = new Set(meetingAttendees(model, meeting, { includeTentative: true }).filter(p => p.roles.length).map(p => p.name.toLocaleLowerCase()));
-  const candidates = meetingAttendees(model, previous).filter(person => !person.guest && !occupied.has(person.name.toLocaleLowerCase()));
+  const active = new Map(matchingMembers(state.directory, "").map(person => [memberKey(person.name), person.name]));
+  const candidates = meetingAttendees(model, previous)
+    .filter(person => !person.guest && active.has(memberKey(person.name)) && !occupied.has(person.name.toLocaleLowerCase()))
+    .map(person => ({ ...person, name: active.get(memberKey(person.name)) }));
   const evaluatorFields = [1, 2].filter(slot => normalizeName(model.rowsByLabel.get(`Speaker ${slot}`)?.row[meeting.col])).map(slot => `Evaluator ${slot}`);
   const fields = [...ROLE_EDIT_FIELDS, ...evaluatorFields].filter(label => model.rowsByLabel.has(label) && !clean(model.rowsByLabel.get(label).row[meeting.col]));
   const history = [];
