@@ -2,6 +2,7 @@ const state = { model: null, member: "all", role: "all", meetingView: "coming", 
 const SHEET_ID = "1_I9lmaPePJYkBaiUkloi5aLQAajVd5NJ3WpC2fv-TD8";
 const SHEET_SOURCE = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit?gid=0`;
 const WRITE_ENDPOINT = clean(window.YTTM_CONFIG?.writeEndpoint);
+const DIRECTORY_CONFIG = window.SOTM_DIRECTORY;
 const THEME_EDIT_FIELDS = ["Theme", "Theme Question", "Word of the day", "Quote of the day"];
 const SPECIAL_EDIT_FIELDS = ["Special Event"];
 const AWARD_EDIT_FIELDS = ["Best Speaker", "Best evaluator", "Best table topic speaker"];
@@ -679,10 +680,33 @@ function chooseMember(input, option) {
   updateMeetingEditorState();
 }
 
+let directoryRequestVersion = 0;
+async function refreshMemberDirectory() {
+  const version = ++directoryRequestVersion;
+  state.directoryLoading = true;
+  if (document.getElementById("memberDirectoryDialog").open) renderMemberDirectory();
+  try {
+    const members = await fetchPublicMemberDirectory(DIRECTORY_CONFIG);
+    if (version !== directoryRequestVersion) return;
+    state.directory = members;
+  } catch (error) {
+    if (version !== directoryRequestVersion) return;
+    console.warn("Could not refresh the SOTM member directory:", error.message);
+    state.directory = null;
+  } finally {
+    if (version === directoryRequestVersion) {
+      state.directoryLoading = false;
+      if (document.getElementById("memberDirectoryDialog").open) renderMemberDirectory();
+      const input = document.activeElement;
+      if (input?.matches('#meetingEditDialog [data-selected-member][aria-expanded="true"]')) renderMemberOptions(input);
+    }
+  }
+}
+
 function renderMemberDirectory() {
   const query = memberKey(document.getElementById("memberDirectorySearch").value);
   const members = (state.directory || []).filter(member => memberKey(member.name).includes(query));
-  setText("memberDirectoryStatus", state.directory ? `활동 멤버 ${state.directory.filter(member => member.active).length}명` : "멤버 명단을 불러오지 못했습니다.");
+  setText("memberDirectoryStatus", state.directoryLoading ? "멤버 명단을 불러오는 중…" : state.directory ? `활동 멤버 ${state.directory.filter(member => member.active).length}명` : "멤버 명단을 불러오지 못했습니다.");
   document.getElementById("memberDirectoryList").innerHTML = members.map(({ name, active }) =>
     `<li><strong>${escapeHtml(name)}</strong><span>${active ? "활동" : "비활동"}</span></li>`
   ).join("");
@@ -1352,7 +1376,7 @@ function renderSheetPayload(payload) {
   applySharedDraftsToRows(rolesRows, state.sharedDrafts);
   applyLocalSavesToRows(rolesRows);
   confirmDueAssignmentRows(rolesRows);
-  state.directory = readMemberDirectory(rolesRows);
+  if (!DIRECTORY_CONFIG) state.directory = readMemberDirectory(rolesRows);
   state.model = buildModel(rolesRows, parseCsv(payload.agendaCsv));
   if (document.getElementById("memberDirectoryDialog").open) renderMemberDirectory();
   render(state.model, payload);
@@ -1381,6 +1405,7 @@ function applyConfirmedDraft(result, meetingDate, section, updates) {
 }
 
 async function loadDashboard(force = false) {
+  if (DIRECTORY_CONFIG) void refreshMemberDirectory();
   const loadVersion = ++dashboardLoadVersion;
   const button = document.getElementById("refreshButton");
   const banner = document.getElementById("statusBanner");
@@ -1722,7 +1747,9 @@ meetingEditFields.addEventListener("keydown", event => {
   }
 });
 const memberDirectoryDialog = document.getElementById("memberDirectoryDialog");
-document.getElementById("editMemberDirectoryLink").href = `${SHEET_SOURCE}&range=A50:C250`;
+const manageDirectory = document.getElementById("editMemberDirectoryLink");
+manageDirectory.href = DIRECTORY_CONFIG?.manageUrl || `${SHEET_SOURCE}&range=A50:C250`;
+if (!DIRECTORY_CONFIG) manageDirectory.textContent = "시트에서 편집";
 document.getElementById("memberDirectoryButton").addEventListener("click", () => {
   document.getElementById("memberDirectorySearch").value = "";
   renderMemberDirectory();
@@ -1734,7 +1761,8 @@ document.getElementById("reloadMemberDirectory").addEventListener("click", async
   const button = event.currentTarget;
   button.disabled = true;
   try {
-    if (!(await loadDashboard(true))) setText("memberDirectoryStatus", "명단을 새로고침하지 못했습니다.");
+    if (DIRECTORY_CONFIG) await refreshMemberDirectory();
+    else if (!(await loadDashboard(true))) setText("memberDirectoryStatus", "명단을 새로고침하지 못했습니다.");
   } finally {
     button.disabled = false;
   }

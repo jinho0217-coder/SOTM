@@ -32,4 +32,21 @@ function validMemberChoice(value, selected) {
   return String(value ?? "").trim() === selected;
 }
 
-if (typeof module !== "undefined") module.exports = { memberKey, readMemberDirectory, matchingMembers, validMemberChoice };
+async function fetchPublicMemberDirectory(config, fetcher = fetch) {
+  if (!config?.supabaseUrl || !config.publishableKey?.startsWith("sb_publishable_")) throw new Error("SOTM roster is not configured.");
+  const url = new URL("/rest/v1/sotm_members", config.supabaseUrl);
+  url.search = new URLSearchParams({ select: "display_name,active", active: "eq.true", order: "display_name.asc" });
+  const response = await fetcher(url, {
+    headers: { apikey: config.publishableKey, Accept: "application/json" },
+    cache: "no-store",
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw new Error(`SOTM roster returned HTTP ${response.status}.`);
+  const rows = await response.json();
+  if (!Array.isArray(rows) || rows.some(row => typeof row.display_name !== "string" || row.active !== true)) {
+    throw new Error("Invalid SOTM roster response.");
+  }
+  return readMemberDirectory([[SOTM_DIRECTORY_MARKER], ...rows.map(row => ["", row.display_name, "Active"])]);
+}
+
+if (typeof module !== "undefined") module.exports = { memberKey, readMemberDirectory, matchingMembers, validMemberChoice, fetchPublicMemberDirectory };
