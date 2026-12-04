@@ -924,3 +924,12 @@ footer p { text-align: right; }
 @media (max-width: 350px) {
   .topbar .brand-group .brand > span { display: none; }
 }
+
+@media (max-width: 350px) {
+  .dashboard-tabs {
+    grid-template-columns: 32px minmax(0, .8fr) minmax(0, 1.35fr) minmax(0, .8fr) 32px;
+    gap: 4px;
+    padding-inline: 8px;
+  }
+  .dashboard-tabs button { padding-inline: 3px; font-size: 14px; }
+}
